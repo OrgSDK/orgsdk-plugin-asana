@@ -28,7 +28,25 @@ files alone does not register a project plugin. Local builds do not publish it.
 
 Create an Asana personal access token for the intended operator through the Asana developer console, then attach an OrgSDK `asana` credential with `secret_apiKey`. PATs act with the user's permissions and can grant more authority than this read-only plugin uses. This implementation is for an operator's private integration; Asana recommends OAuth for apps acting on behalf of multiple users. No OAuth flow is implemented here.
 
-Configure `{ "workspaceId": "123", "projectIds": "456,789" }`. Both fields are mandatory. The project allowlist accepts 1-20 numeric IDs. Every project read verifies its workspace; every direct task read verifies workspace and membership of at least one allowed project. Multi-homed tasks may also belong to other projects. A known task ID is fetched for boundary verification, but no task data is returned if the boundary fails. `listProjects` reads only the configured project IDs, so it cannot enumerate a workspace's other projects. Identity returns only the connected user ID and name.
+Use your workspace ID and the project IDs OrgSDK can read. Separate multiple project IDs with commas.
+
+```json
+{
+	"workspaceId": "123",
+	"projectIds": "456,789"
+}
+```
+
+Both fields are mandatory. The project allowlist accepts 1-20 numeric IDs. Every project read verifies its workspace; every direct task read verifies workspace and membership of at least one allowed project. Multi-homed tasks may also belong to other projects. A known task ID is fetched for boundary verification, but no task data is returned if the boundary fails. `listProjects` reads only the configured project IDs, so it cannot enumerate a workspace's other projects. Identity returns only the connected user ID and name.
+
+## Try it in your project
+
+Once setup is complete, run this code in an OrgSDK action to check the connection.
+
+```ts
+// Show the name and ID of the connected Asana user.
+return await asana.getIdentity({});
+```
 
 ## Tools
 
@@ -52,6 +70,23 @@ Every request uses a fixed HTTPS API origin, manual redirects (all 3xx fail), a 
 
 ## Local validation and release
 
-Use Bun 1.4 and Node.js 22.22.0 or newer. `bun install --frozen-lockfile`, then `bun run check`, `bun run typecheck`, `bun run test`, `bun run validate`, `bun run package`, and `bun run version-guard`. `dist/` is the authoring CLI's deterministic source package. The active local platform's `package-plugin` command creates the separately executable ESM archive in `release/`; the legacy source archive alone is not executable by the current runtime. The release includes this repository's Apache-2.0 LICENSE. No publication, remote push or live customer test is part of local verification.
+Use Bun 1.4 and Node.js 22.22.0 or newer. Run these commands from this plugin’s checkout.
+
+```sh
+# Install the versions this plugin was tested with.
+bun install --frozen-lockfile
+
+# Check the code and run the tests.
+bun run check
+bun run typecheck
+bun run test
+
+# Check and build the plugin package.
+bun run validate
+bun run package
+bun run version-guard
+```
+
+`dist/` is the authoring CLI's deterministic source package. The active local platform's `package-plugin` command creates the separately executable ESM archive in `release/`; the legacy source archive alone is not executable by the current runtime. The release includes this repository's Apache-2.0 LICENSE. No publication, remote push or live customer test is part of local verification.
 
 Tests use injected fetch fixtures only. They cover credential enforcement, GET-only transport, redirects, generic errors, response-size limits, stream cancellation, provider boundaries, pagination and handler evidence. Live provider behavior and OAuth consent still require an operator-controlled integration test with an explicitly selected account.
